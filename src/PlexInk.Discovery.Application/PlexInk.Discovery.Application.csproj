@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup></PropertyGroup><ItemGroup>
+<ProjectReference Include="../PlexInk.Discovery.Domain/PlexInk.Discovery.Domain.csproj" />
+</ItemGroup></Project>

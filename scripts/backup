@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+umask 077
+target=${1:?Pass a new backup filename}
+test ! -e "$target"
+tmp=$(mktemp "${target}.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+docker compose exec -T postgres pg_dump -U discovery -d discovery -Fc > "$tmp"
+mv "$tmp" "$target"

@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+archive=${1:?Pass a backup filename}
+db=${2:?Pass a NEW database name for the restored copy}
+case "$db" in *[!a-z0-9_]*|'') exit 2;; esac
+test -r "$archive"
+docker compose exec -T postgres createdb -U discovery "$db"
+docker compose exec -T postgres pg_restore --single-transaction --exit-on-error -U discovery -d "$db" < "$archive"

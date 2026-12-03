@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [[ -z ${DISCOVERY_TEST_POSTGRES:-} ]]; then
+    pass=$(openssl rand -hex 20)
+    db=$(docker run -d --rm -e POSTGRES_PASSWORD="$pass" -p 127.0.0.1::5432 postgres:17-alpine)
+    trap 'docker stop "$db" >/dev/null' EXIT
+    for i in {1..40}; do docker exec "$db" pg_isready -U postgres >/dev/null 2>&1 && break; sleep 1; done
+    port=$(docker port "$db" 5432/tcp | cut -d: -f2)
+    export DISCOVERY_TEST_POSTGRES="Host=127.0.0.1;Port=$port;Database=postgres;Username=postgres;Password=$pass"
+fi
+dotnet test PlexInk.Discovery.slnx "$@"

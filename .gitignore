@@ -1,0 +1,16 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+.env
+.env.*
+!.env.example
+data/geography/*
+!data/geography/.gitkeep
+data/seeds/*
+!data/seeds/.gitkeep
+exports/*
+!exports/.gitkeep
+logs/
+*.dump
+TestResults/

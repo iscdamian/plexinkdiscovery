@@ -1,0 +1,93 @@
+name: plexink-discovery
+x-common: &common
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+x-env: &env
+  ConnectionStrings__Discovery: "Host=postgres;Database=discovery;Username=discovery;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD};Timezone=UTC"
+  Discovery__EnablePaidRequests: ${ENABLE_PAID_REQUESTS:-false}
+  Discovery__WikidataEnabled: ${WIKIDATA_ENABLED:-true}
+  Discovery__Providers__Brave__Enabled: ${BRAVE_ENABLED:-false}
+  Discovery__Providers__Brave__StorageAndExportAuthorized: ${BRAVE_STORAGE_EXPORT_RIGHTS:-false}
+  Discovery__Providers__Brave__ApiKey: ${BRAVE_API_KEY:-}
+  Discovery__Providers__Brave__UnitUsd: ${BRAVE_REQUEST_USD:-}
+  Discovery__Providers__Brave__MonthlyLimit: ${BRAVE_MONTHLY_LIMIT:-100}
+  Discovery__Providers__SerpApi__Enabled: ${SERPAPI_ENABLED:-false}
+  Discovery__Providers__SerpApi__StorageAndExportAuthorized: ${SERPAPI_STORAGE_EXPORT_RIGHTS:-false}
+  Discovery__Providers__SerpApi__ApiKey: ${SERPAPI_KEY:-}
+  Discovery__Providers__SerpApi__UnitUsd: ${SERPAPI_REQUEST_USD:-}
+  Discovery__Providers__SerpApi__MonthlyLimit: ${SERPAPI_MONTHLY_LIMIT:-100}
+  Discovery__MaxConcurrentJobs: ${MAX_CONCURRENT_JOBS:-5}
+  Discovery__RegionalGroupMaxPopulation: ${REGIONAL_GROUP_MAX_POPULATION:-1000}
+  Discovery__RegionalGroupSize: ${REGIONAL_GROUP_SIZE:-5}
+  Discovery__MaxDailyBudgetUsd: ${DAILY_BUDGET_USD:-5}
+  Discovery__MaxMonthlyBudgetUsd: ${MONTHLY_BUDGET_USD:-100}
+  Discovery__AutoExport: ${AUTO_EXPORT:-true}
+  Discovery__AutoExportIntervalHours: ${AUTO_EXPORT_INTERVAL_HOURS:-24}
+  AI__Enabled: ${AI_ENABLED:-false}
+  AI__ApiKey: ${OPENAI_API_KEY:-}
+  AI__Model: ${OPENAI_MODEL:-}
+  AI__MaxRequestUsd: ${AI_MAX_REQUEST_USD:-}
+  AI__MaxDaily: ${AI_MAX_DAILY:-25}
+  AI__AuthorizedSources__0: ${AI_AUTHORIZED_SOURCE:-}
+  Meta__Enabled: ${META_ENABLED:-false}
+  Meta__StorageAndExportAuthorized: ${META_STORAGE_EXPORT_RIGHTS:-false}
+  Meta__AccessToken: ${META_ACCESS_TOKEN:-}
+  Meta__AccountId: ${META_ACCOUNT_ID:-}
+  Meta__Version: ${META_GRAPH_VERSION:-v27.0}
+  Websites__AuthorizedHosts__0: ${AUTHORIZED_WEBSITE_HOST:-}
+services:
+  postgres:
+    <<: *common
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: discovery
+      POSTGRES_USER: discovery
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U discovery -d discovery"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  discovery-api:
+    <<: *common
+    build: {context: ., args: {PROJECT: Api}}
+    environment:
+      <<: *env
+      Admin__Username: ${ADMIN_USERNAME:-admin}
+      Admin__Password: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD}
+    depends_on: {postgres: {condition: service_healthy}}
+    volumes: [exports:/app/exports, logs:/app/logs]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+  discovery-worker:
+    <<: *common
+    build: {context: ., args: {PROJECT: Worker}}
+    environment: *env
+    depends_on: {postgres: {condition: service_healthy}}
+    volumes: [exports:/app/exports, logs:/app/logs, geography:/app/data/geography, "./data/seeds:/app/data/seeds:ro"]
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/discovery-heartbeat && test -n \"$(find /tmp/discovery-heartbeat -mmin -3)\""]
+      interval: 45s
+      timeout: 5s
+      retries: 3
+  discovery-dashboard:
+    <<: *common
+    build: src/PlexInk.Discovery.Dashboard
+    depends_on: {discovery-api: {condition: service_healthy}}
+    ports: ["127.0.0.1:${DASHBOARD_PORT:-8088}:8080"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+volumes:
+  pgdata:
+  exports:
+  logs:
+  geography:

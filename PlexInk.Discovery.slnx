@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PlexInk.Discovery.Api/PlexInk.Discovery.Api.csproj" />
+    <Project Path="src/PlexInk.Discovery.Application/PlexInk.Discovery.Application.csproj" />
+    <Project Path="src/PlexInk.Discovery.Domain/PlexInk.Discovery.Domain.csproj" />
+    <Project Path="src/PlexInk.Discovery.Infrastructure/PlexInk.Discovery.Infrastructure.csproj" />
+    <Project Path="src/PlexInk.Discovery.Worker/PlexInk.Discovery.Worker.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PlexInk.Discovery.IntegrationTests/PlexInk.Discovery.IntegrationTests.csproj" />
+    <Project Path="tests/PlexInk.Discovery.UnitTests/PlexInk.Discovery.UnitTests.csproj" />
+  </Folder>
+</Solution>
